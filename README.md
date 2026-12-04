@@ -1,0 +1,84 @@
+# 자동완성 자료구조 성능 비교: Trie · Radix Tree · Ternary Search Tree
+
+고급알고리즘 개인 프로젝트 "무엇이든 비교하기" (2023128011 안세민)
+
+**문제**: 영어 소문자 단어 사전과 접두사 `prefix`, 최대 추천 수 `k`가 주어졌을 때,
+`prefix`로 시작하는 단어를 사전순으로 최대 `k`개 반환한다.
+
+세 자료구조를 C++17로 직접 구현하고, 같은 단어·같은 삽입 순서·같은 질의로
+검색 시간, 구축 시간, 메모리, 추가 삽입 시간을 측정한다. 정렬 배열 + 이진 탐색을
+정답 검증용 기준선(SortedArray)으로 함께 측정한다.
+
+## 빠른 실행
+
+필요한 것: `g++`(C++17), `make`, Python 3.9+, `pandas`, `matplotlib`, `numpy`
+
+```bash
+pip install pandas matplotlib numpy
+./scripts/run_all.sh          # 데이터 생성 → 빌드 → 벤치마크 5회 → 집계 → 그래프 (약 5분)
+```
+
+단계별로 실행하려면:
+
+```bash
+python3 scripts/gen_data.py           # data/generated/ 생성 (시드 20261016, 다시 실행해도 같은 파일)
+make bench                            # ./bench 빌드 (-O2 -std=c++17)
+mkdir -p results/run1
+./bench data/generated results/run1   # 1회 실행 → queries.csv, build.csv
+python3 scripts/aggregate.py          # results/run*/ → results/*_summary.csv (중앙값·최솟값·최댓값)
+python3 scripts/plot.py               # figures/*.png
+```
+
+`RUNS=3 ./scripts/run_all.sh`처럼 반복 횟수를 바꿀 수 있다.
+
+## 저장소 구조
+
+```
+src/structures.hpp   Trie, RadixTree, TST 구현 (외부 라이브러리 없이 표준 라이브러리만 사용)
+src/bench.cpp        정확성 검증 + 측정 (실험 A~E)
+src/memcount.cpp     전역 operator new/delete 교체로 동적 할당 바이트 계측
+scripts/gen_data.py  실험 입력 생성 (실제 단어 표본, 합성 사전 2종, 질의)
+scripts/run_all.sh   전체 재현 스크립트
+scripts/aggregate.py 5회 실행 결과 집계
+scripts/plot.py      그래프 생성
+data/raw/            원본 단어 목록 (dwyl/english-words, words_alpha.txt, Unlicense)
+data/generated/      생성된 사전·질의 (gen_data.py로 다시 만들 수 있음)
+results/             측정값 CSV (run1~5 원본, *_summary.csv 집계)
+figures/             결과 그래프
+```
+
+## 실험 설계
+
+| 항목 | 설정 |
+|---|---|
+| 사전 | 실제 단어 N = 1K / 10K / 50K / 100K, 합성 100K 2종(공통 접두사 많음 `shared`, 적음 `random`) |
+| 삽입 순서 | 시드 20261016으로 섞은 무작위 순서. 실험 E만 같은 100K 단어를 사전순으로 삽입 |
+| 질의 | 조건마다 접두사 1,000개 (80%는 사전 단어에서 자른 접두사, 20%는 무작위 문자열) |
+| 접두사 길이 m | 1 / 3 / 5 / 8 |
+| 추천 수 k | 5 / 10 / 20 (k를 바꾸는 실험은 real 100K에서만, 나머지는 k = 10) |
+| 반복 | 워밍업 1회 + 본 측정 7회의 중앙값. 각 회차는 1,000개 질의를 50번 연속 실행 |
+| 전체 반복 | 벤치마크 프로그램 전체를 5회 실행해 조건별 중앙값, 오차 막대는 최솟값~최댓값 |
+| 시간 측정 | `std::chrono::steady_clock`, 출력·파일 읽기·데이터 생성 제외 |
+| 메모리 | 구축 전후 살아 있는 동적 할당 바이트 차이 (malloc 내부 오버헤드 제외) |
+| 정확성 | 모든 질의에서 세 구현의 결과를 정렬 배열 기준 정답과 비교 (`mismatches` 열) |
+
+| 실험 | 내용 | 그래프 |
+|---|---|---|
+| A | 사전 크기 N 변화 (m=3, k=10) | `fig1_A_query_time_vs_N.png` |
+| B | 접두사 길이 m, 추천 수 k 변화 (N=100K) | `fig3_B_query_time_vs_m.png`, `fig4_B_query_time_vs_k.png` |
+| C | 접두사 분포 변화 (shared / real / random, 100K) | `fig5_C_distribution.png` |
+| D | 구축 시간, 메모리, 노드 수, 추가 삽입 1,000회 | `fig2_D_memory_vs_N.png`, `fig6_D_build_time.png` |
+| E (추가) | 삽입 순서(무작위 vs 사전순) | `fig8_E_insertion_order.png` |
+| 해석 | 방문 노드 수 대비 실제 시간 | `fig7_time_vs_visited.png` |
+
+## 측정 환경
+
+결과 CSV는 Ubuntu 24.04, g++ 13.3, `-O2`, 2 vCPU 클라우드 VM에서 얻었다.
+같은 VM이라도 실행마다 시간이 10~30% 흔들려서 전체를 5회 반복해 중앙값을 쓴다.
+다른 컴퓨터에서는 절댓값은 달라질 수 있지만 상대 순서와 경향은 같아야 한다.
+
+## 출처와 라이선스
+
+- 단어 목록: [dwyl/english-words](https://github.com/dwyl/english-words) `words_alpha.txt` (Unlicense)
+- 자료구조 구현은 교과서적 정의(Trie, Patricia/Radix tree, Bentley & Sedgewick의 TST)를 바탕으로 직접 작성했다.
+- AI 사용 내역은 보고서의 "참고 자료와 AI 사용 내역" 절에 적었다.
