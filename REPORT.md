@@ -4,7 +4,7 @@ subtitle: "고급알고리즘 개인 프로젝트 최종 보고서"
 author: "2023128011 안세민"
 ---
 
-**GitHub 저장소**: https://github.com/ramzz527/autocomplete-compare
+**GitHub 저장소**: https://github.com/ramzz527/algorithms-project
 
 ## 1. 주제와 동기
 
