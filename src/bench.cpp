@@ -157,11 +157,17 @@ int main(int argc, char** argv) {
                  << b.extra_bytes << ',' << d << '\n';
         };
         row("Trie", bt, 0); row("Radix", br, 0); row("TST", bs, depth); row("SortedArray", ba, 0);
+        auto show = [](const char* name, const BuildResult& b) {
+            std::fprintf(stderr, "   %-6s build %7.2f ms  memory %7.2f MiB  nodes %7zu\n", name, b.ms, b.bytes / 1048576.0, b.nodes);
+        };
+        show("Trie", bt); show("Radix", br); show("TST", bs);
 
         // --- 실험 A, B, C, E: 질의
         Trie trie; RadixTree radix; TST tst; SortedArray ref;
         for (auto& w : words) { trie.insert(w); radix.insert(w); tst.insert(w); }
         ref.build(words);
+        size_t checked = 0, wrong = 0;
+        double t_m3[3] = {0, 0, 0};
         for (int m : Ms) {
             auto qs = read_lines(D + "/q_" + qbase + "_m" + std::to_string(m) + ".txt");
             for (size_t k : Ks) {
@@ -174,12 +180,17 @@ int main(int argc, char** argv) {
                 size_t bt_ = check(trie, ref, qs, k), br_ = check(radix, ref, qs, k), bs_ = check(tst, ref, qs, k);
                 if (bt_ || br_ || bs_)
                     std::cerr << "  MISMATCH m=" << m << " k=" << k << ": " << bt_ << ' ' << br_ << ' ' << bs_ << '\n';
-                emit("Trie", bench_queries(trie, qs, k), bt_);
-                emit("Radix", bench_queries(radix, qs, k), br_);
-                emit("TST", bench_queries(tst, qs, k), bs_);
+                checked += 3 * qs.size(); wrong += bt_ + br_ + bs_;
+                auto rt = bench_queries(trie, qs, k), rr = bench_queries(radix, qs, k), rs = bench_queries(tst, qs, k);
+                if (m == 3 && k == 10) { t_m3[0] = rt.us_per_query; t_m3[1] = rr.us_per_query; t_m3[2] = rs.us_per_query; }
+                emit("Trie", rt, bt_);
+                emit("Radix", rr, br_);
+                emit("TST", rs, bs_);
                 emit("SortedArray", bench_queries(ref, qs, k), 0);
             }
         }
+        std::fprintf(stderr, "   query m=3 k=10: Trie %.2f us  Radix %.2f us  TST %.2f us\n", t_m3[0], t_m3[1], t_m3[2]);
+        std::fprintf(stderr, "   correctness: %zu / %zu results match reference%s\n", checked - wrong, checked, wrong ? "  <-- MISMATCH" : "  OK");
     }
     std::cerr << "done (sink=" << g_sink << ")\n";
     return 0;

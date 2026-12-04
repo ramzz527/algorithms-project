@@ -12,5 +12,7 @@ th, td { border: 1px solid #d4d4d4; padding: 4px 6px; vertical-align: top; }
 th { background: #f3f5f8; }
 img { max-width: 100%; max-height: 78mm; display: block; margin: 6px auto; }
 figure { margin: 8px 0; break-inside: avoid; }
-figcaption { display: none; }
+figcaption { font-size: 8.5pt; color: #666; text-align: center; }
+pre { background: #f6f8fa; padding: 8px 10px; border-radius: 4px; font-size: 8.3pt; line-height: 1.4; break-inside: avoid; white-space: pre-wrap; }
 code { font-size: 9pt; background: #f4f4f4; padding: 0 3px; border-radius: 3px; }
+img.tall { max-height: 200mm; }
