@@ -11,7 +11,7 @@
 
 ## 빠른 실행
 
-필요한 것: `g++`(C++17), `make`, Python 3.9+, `pandas`, `matplotlib`, `numpy`
+필요한 것: `g++`(C++17), `make`, Python 3.9+, `pandas`, `matplotlib`, `numpy` (실험 F는 `valgrind` 추가)
 
 ```bash
 pip install pandas matplotlib numpy
@@ -29,6 +29,19 @@ python3 scripts/aggregate.py          # results/run*/ → results/*_summary.csv 
 python3 scripts/plot.py               # figures/*.png
 ```
 
+캐시 미스 측정(실험 F)은 valgrind가 필요하며 따로 실행한다(약 2분).
+
+```bash
+sudo apt install valgrind
+python3 scripts/cache_sim.py          # cachebench 빌드 → callgrind 캐시 시뮬레이션 44회 → results/cache.csv
+```
+
+보고서 PDF는 `REPORT.md`에서 만든다(pandoc, Google Chrome 필요).
+
+```bash
+./scripts/build_report.sh             # REPORT.md → REPORT.pdf
+```
+
 `RUNS=3 ./scripts/run_all.sh`처럼 반복 횟수를 바꿀 수 있다.
 
 ## 저장소 구조
@@ -37,13 +50,16 @@ python3 scripts/plot.py               # figures/*.png
 src/structures.hpp   Trie, RadixTree, TST 구현 (외부 라이브러리 없이 표준 라이브러리만 사용)
 src/bench.cpp        정확성 검증 + 측정 (실험 A~E)
 src/memcount.cpp     전역 operator new/delete 교체로 동적 할당 바이트 계측
+src/cachebench.cpp   캐시 시뮬레이션용 질의 프로그램 (실험 F)
 scripts/gen_data.py  실험 입력 생성 (실제 단어 표본, 합성 사전 2종, 질의)
 scripts/run_all.sh   전체 재현 스크립트
 scripts/aggregate.py 5회 실행 결과 집계
 scripts/plot.py      그래프 생성
+scripts/cache_sim.py valgrind 캐시 시뮬레이션 실행·집계 (실험 F)
+scripts/build_report.sh  REPORT.md → REPORT.pdf
 data/raw/            원본 단어 목록 (dwyl/english-words, words_alpha.txt, Unlicense)
 data/generated/      생성된 사전·질의 (gen_data.py로 다시 만들 수 있음)
-results/             측정값 CSV (run1~5 원본, *_summary.csv 집계)
+results/             측정값 CSV (run1~5 원본, *_summary.csv 집계, cache.csv)
 figures/             결과 그래프
 ```
 
@@ -69,6 +85,7 @@ figures/             결과 그래프
 | C | 접두사 분포 변화 (shared / real / random, 100K) | `fig5_C_distribution.png` |
 | D | 구축 시간, 메모리, 노드 수, 추가 삽입 1,000회 | `fig2_D_memory_vs_N.png`, `fig6_D_build_time.png` |
 | E (추가) | 삽입 순서(무작위 vs 사전순) | `fig8_E_insertion_order.png` |
+| F (추가) | 캐시 시뮬레이션: 질의당 명령어 수, L1·L2 미스 | `results/cache.csv` |
 | 해석 | 방문 노드 수 대비 실제 시간 | `fig7_time_vs_visited.png` |
 
 ## 측정 환경
