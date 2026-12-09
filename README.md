@@ -11,11 +11,31 @@
 
 ## 빠른 실행
 
-필요한 것: `g++`(C++17), `make`, Python 3.9+, `pandas`, `matplotlib`, `numpy` (실험 F는 `valgrind` 추가)
+Linux(Ubuntu 24.04)에서 확인했다. 필요한 도구는 작업마다 다르다.
+
+| 작업 | 필요한 것 |
+|---|---|
+| 실험 A~E, G (측정·집계·그래프) | `g++`(C++17), `make`, Python 3.9+, `pandas`, `numpy`, `matplotlib` |
+| 실험 F (캐시 시뮬레이션) | 위 + `valgrind` |
+| 보고서 PDF 다시 만들기 | `pandoc`, Google Chrome |
 
 ```bash
-pip install pandas matplotlib numpy
-./scripts/run_all.sh          # 데이터 생성 → 빌드 → 벤치마크 5회 → 집계 → 그래프 (약 5분)
+sudo apt install g++ make python3-pip valgrind      # Ubuntu 기준
+pip install pandas numpy matplotlib
+
+./scripts/run_all.sh          # 데이터 생성 → 빌드 → 벤치마크 5회 → 집계 → 그래프 (실험 A~E, 약 5분)
+python3 scripts/cache_sim.py  # 실험 F (약 2분)
+./scripts/run_variants.sh     # 실험 G (약 4분)
+python3 scripts/plot.py       # 실험 G 그래프까지 다시 그리기
+```
+
+정상적으로 실행되면 `./bench`가 사전마다 아래처럼 정답 대조 결과를 출력한다. `MISMATCH`가 보이면 구현이 틀린 것이다.
+
+```
+== real_100000 (100000 words)
+   Trie   build   32.90 ms  memory   80.96 MiB  nodes  393016
+   ...
+   correctness: 12000 / 12000 results match reference  OK
 ```
 
 단계별로 실행하려면:
@@ -33,7 +53,7 @@ python3 scripts/plot.py               # figures/*.png
 
 ```bash
 sudo apt install valgrind
-python3 scripts/cache_sim.py          # cachebench 빌드 → callgrind 캐시 시뮬레이션 44회 → results/cache.csv
+python3 scripts/cache_sim.py          # cachebench 빌드 → callgrind 캐시 시뮬레이션 53회 → results/cache.csv
 ```
 
 구현 개선판 비교(실험 G)도 따로 실행한다(약 4분).
@@ -85,7 +105,7 @@ figures/             결과 그래프
 | 반복 | 워밍업 1회 + 본 측정 7회의 중앙값. 각 회차는 1,000개 질의를 50번 연속 실행 |
 | 전체 반복 | 벤치마크 프로그램 전체를 5회 실행해 조건별 중앙값, 오차 막대는 최솟값~최댓값 |
 | 시간 측정 | `std::chrono::steady_clock`, 출력·파일 읽기·데이터 생성 제외 |
-| 메모리 | 구축 전후 살아 있는 동적 할당 바이트 차이 (malloc 내부 오버헤드 제외) |
+| 메모리 | 구축 전후 살아 있는 동적 할당 바이트 차이 (malloc 내부 오버헤드 제외). 계측이 검색 시간에 주는 영향은 보고서 3.4절 참고. 실험 G는 시간과 메모리를 다른 프로그램으로 잰다 |
 | 정확성 | 모든 질의에서 세 구현의 결과를 정렬 배열 기준 정답과 비교 (`mismatches` 열) |
 
 | 실험 | 내용 | 그래프 |
@@ -98,6 +118,17 @@ figures/             결과 그래프
 | F (추가) | 캐시 시뮬레이션: 질의당 명령어 수, L1·L2 미스 | `results/cache.csv` |
 | G (추가) | 구현 개선판과 원래 구현 비교 (공정성 확인) | `fig9_G_variants.png` |
 | 해석 | 방문 노드 수 대비 실제 시간 | `fig7_time_vs_visited.png` |
+
+## 결과 파일
+
+| 파일 | 열 |
+|---|---|
+| `results/queries_summary.csv` | 사전, 구조, m, k, 질의당 시간(μs, 5회 중앙값과 최솟값·최댓값), 질의당 방문 노드 수, 평균 결과 수, 불일치 수 |
+| `results/build_summary.csv` | 사전, 구조, 단어 수, 구축 시간(ms), 메모리(바이트), 노드 수, 단어당 바이트, 추가 삽입(μs/회), TST 최대 깊이 |
+| `results/cache.csv` | 사전, 구조, m, k, 질의당 명령어 수, 데이터 읽기 수, L1 읽기 미스, L2 읽기 미스 |
+| `results/variants_*_summary.csv` | 실험 G. 위 두 summary와 같은 형식 |
+
+`results/run1~5/`, `results/runG1~5/`는 각 실행의 원본이고, `*_summary.csv`는 `scripts/aggregate.py`가 그것을 모은 것이다.
 
 ## 측정 환경
 
@@ -115,5 +146,5 @@ figures/             결과 그래프
 ## 출처와 라이선스
 
 - 단어 목록: [dwyl/english-words](https://github.com/dwyl/english-words) `words_alpha.txt` (Unlicense)
-- 자료구조 구현은 교과서적 정의(Trie, Patricia/Radix tree, Bentley & Sedgewick의 TST)를 바탕으로 직접 작성했다.
+- 자료구조 구현은 교과서적 정의(Trie, Patricia/Radix tree, Bentley & Sedgewick의 TST)를 바탕으로 작성했으며, 외부 코드는 가져오지 않았다.
 - AI 사용 내역은 보고서의 "참고 자료와 AI 사용 내역" 절에 적었다.
