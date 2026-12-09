@@ -36,6 +36,13 @@ sudo apt install valgrind
 python3 scripts/cache_sim.py          # cachebench 빌드 → callgrind 캐시 시뮬레이션 44회 → results/cache.csv
 ```
 
+구현 개선판 비교(실험 G)도 따로 실행한다(약 4분).
+
+```bash
+./scripts/run_variants.sh             # variantbench(시간) + variantmem(메모리) → results/runG*/ → variants_*_summary.csv
+python3 scripts/plot.py               # figures/fig9_G_variants.png 포함
+```
+
 보고서 PDF는 `REPORT.md`에서 만든다(pandoc, Google Chrome 필요).
 
 ```bash
@@ -51,15 +58,18 @@ src/structures.hpp   Trie, RadixTree, TST 구현 (외부 라이브러리 없이 
 src/bench.cpp        정확성 검증 + 측정 (실험 A~E)
 src/memcount.cpp     전역 operator new/delete 교체로 동적 할당 바이트 계측
 src/cachebench.cpp   캐시 시뮬레이션용 질의 프로그램 (실험 F)
+src/variants.hpp     구현 개선판 TrieMask, TrieCompact, RadixBuf (실험 G)
+src/variantbench.cpp 원래 구현과 개선판 비교 측정 (실험 G)
 scripts/gen_data.py  실험 입력 생성 (실제 단어 표본, 합성 사전 2종, 질의)
 scripts/run_all.sh   전체 재현 스크립트
 scripts/aggregate.py 5회 실행 결과 집계
 scripts/plot.py      그래프 생성
 scripts/cache_sim.py valgrind 캐시 시뮬레이션 실행·집계 (실험 F)
+scripts/run_variants.sh  실험 G 5회 실행·집계
 scripts/build_report.sh  REPORT.md → REPORT.pdf
 data/raw/            원본 단어 목록 (dwyl/english-words, words_alpha.txt, Unlicense)
 data/generated/      생성된 사전·질의 (gen_data.py로 다시 만들 수 있음)
-results/             측정값 CSV (run1~5 원본, *_summary.csv 집계, cache.csv)
+results/             측정값 CSV (run1~5, runG1~5·runGmem 원본, *_summary.csv 집계, cache.csv)
 figures/             결과 그래프
 ```
 
@@ -86,6 +96,7 @@ figures/             결과 그래프
 | D | 구축 시간, 메모리, 노드 수, 추가 삽입 1,000회 | `fig2_D_memory_vs_N.png`, `fig6_D_build_time.png` |
 | E (추가) | 삽입 순서(무작위 vs 사전순) | `fig8_E_insertion_order.png` |
 | F (추가) | 캐시 시뮬레이션: 질의당 명령어 수, L1·L2 미스 | `results/cache.csv` |
+| G (추가) | 구현 개선판과 원래 구현 비교 (공정성 확인) | `fig9_G_variants.png` |
 | 해석 | 방문 노드 수 대비 실제 시간 | `fig7_time_vs_visited.png` |
 
 ## 측정 환경

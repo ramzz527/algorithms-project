@@ -17,6 +17,12 @@ plots:
 all: data run plots
 
 clean:
-	rm -f bench
+	rm -f bench variantbench variantmem cachebench
 
 .PHONY: data run plots all clean
+
+variantbench: src/variantbench.cpp src/structures.hpp src/variants.hpp
+	$(CXX) $(CXXFLAGS) -o $@ src/variantbench.cpp
+
+variantmem: src/variantbench.cpp src/memcount.cpp src/structures.hpp src/variants.hpp
+	$(CXX) $(CXXFLAGS) -o $@ src/variantbench.cpp src/memcount.cpp

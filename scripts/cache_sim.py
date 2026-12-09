@@ -55,6 +55,8 @@ def run(job):
 if __name__ == "__main__":
     subprocess.run(["g++", "-O2", "-g", "-std=c++17", "-o", BIN, os.path.join(ROOT, "src", "cachebench.cpp")], check=True)
     jobs = [(ds, qds, m, st) for ds, qds, m in conds for st in STRUCTS]
+    # 실험 G의 개선판: real 100K의 m = 1, 3, 8
+    jobs += [("real_100000", "real_100000", m, st) for m in (1, 3, 8) for st in ["TrieMask", "TrieCompact", "RadixBuf"]]
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as ex:
         rows = list(ex.map(run, jobs))
     path = os.path.join(ROOT, "results", "cache.csv")

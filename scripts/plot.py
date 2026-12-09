@@ -150,3 +150,25 @@ axs[0].set_ylabel("μs per query"); axs[0].set_ylim(bottom=0)
 fig.suptitle("Exp E. Insertion order (same 100K words, k=10)", x=0.01, ha="left")
 save(fig, "fig8_E_insertion_order.png")
 print("figures written to", FIG)
+
+# 9. 실험 G: 구현 개선판 (real 100K, k=10) — 같은 실행 안의 비교
+vq_path = os.path.join(RES, "variants_queries_summary.csv")
+if os.path.exists(vq_path):
+    vq = pd.read_csv(vq_path)
+    V = [("Trie", "#257de0", None), ("TrieMask", "#6aa8ee", "//"), ("TrieCompact", "#b3d1f6", ".."),
+         ("Radix", "#f47230", None), ("RadixBuf", "#f9a877", "//"), ("TST", "#00b894", None)]
+    d = vq[vq.dataset == "real_100000"]
+    ms = [1, 3, 5, 8]
+    x = np.arange(len(ms)); w = 0.13
+    fig, ax = plt.subplots(figsize=(10, 4))
+    for i, (s, col, hatch) in enumerate(V):
+        dd = d[d.structure == s].set_index("m").loc[ms]
+        ax.bar(x + (i - 2.5) * w, dd.us_per_query, width=w - 0.015, color=col, hatch=hatch, edgecolor="white",
+               linewidth=0, label=s, yerr=[dd.us_per_query - dd.us_per_query_min, dd.us_per_query_max - dd.us_per_query],
+               capsize=2, error_kw=dict(lw=0.8))
+    ax.set_xticks(x); ax.set_xticklabels([f"m = {m}" for m in ms]); ax.grid(axis="x", visible=False)
+    ax.set_ylabel("μs per query"); ax.set_ylim(bottom=0)
+    ax.set_title("Exp G. Original vs improved implementations (real 100K, k=10, same run)", loc="left")
+    ax.legend(ncol=6, fontsize=8, loc="upper right")
+    save(fig, "fig9_G_variants.png")
+    print("fig9 written")

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "structures.hpp"
+#include "variants.hpp"
 
 struct SortedArray {
     std::vector<std::string> a;
@@ -62,6 +63,9 @@ int main(int argc, char** argv) {
     if (st == "Trie") { Trie s; for (auto& w : words) s.insert(w); go(s, qs, k); }
     else if (st == "Radix") { RadixTree s; for (auto& w : words) s.insert(w); go(s, qs, k); }
     else if (st == "TST") { TST s; for (auto& w : words) s.insert(w); go(s, qs, k); }
+    else if (st == "TrieMask") { TrieMask s; for (auto& w : words) s.insert(w); go(s, qs, k); }
+    else if (st == "TrieCompact") { TrieCompact s; for (auto& w : words) s.insert(w); go(s, qs, k); }
+    else if (st == "RadixBuf") { RadixBuf s; for (auto& w : words) s.insert(w); go(s, qs, k); }
     else if (st == "SortedArray") { SortedArray s; s.build(words); go(s, qs, k); }
     else { std::cerr << "unknown structure\n"; return 1; }
     return 0;

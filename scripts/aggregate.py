@@ -9,8 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
 
 
-def agg(name, keys, timed):
-    files = sorted(glob.glob(os.path.join(RES, "run*", name)))
+def agg(name, keys, timed, runs="run[0-9]*"):
+    files = sorted(glob.glob(os.path.join(RES, runs, name)))
     if not files:
         raise SystemExit(f"no {name} under results/run*/")
     df = pd.concat([pd.read_csv(f).assign(run=i) for i, f in enumerate(files)])
@@ -30,3 +30,12 @@ if __name__ == "__main__":
     if q["mismatches"].max() > 0:
         raise SystemExit("correctness mismatch found!")
     agg("build.csv", ["dataset", "structure"], ["build_ms", "extra_insert_us"])
+    # 실험 G (scripts/run_variants.sh가 results/runG*/ 에 쓴 결과가 있을 때만)
+    if glob.glob(os.path.join(RES, "runG*", "variants_queries.csv")):
+        v = agg("variants_queries.csv", ["dataset", "structure", "m", "k"], ["us_per_query"], runs="runG[0-9]*")
+        if v["mismatches"].max() > 0:
+            raise SystemExit("correctness mismatch found in variants!")
+        b = agg("variants_build.csv", ["dataset", "structure"], ["build_ms"], runs="runG[0-9]*")
+        mem = pd.read_csv(os.path.join(RES, "runGmem", "variants_build.csv"))[["dataset", "structure", "bytes"]]
+        b = b.drop(columns="bytes").merge(mem, on=["dataset", "structure"])
+        b.to_csv(os.path.join(RES, "variants_build_summary.csv"), index=False)

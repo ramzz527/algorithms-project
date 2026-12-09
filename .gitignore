@@ -3,3 +3,5 @@ bench
 __pycache__/
 .DS_Store
 cachebench
+variantbench
+variantmem
