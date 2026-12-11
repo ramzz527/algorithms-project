@@ -7,7 +7,10 @@ cd "$(dirname "$0")/.."
 RUNS=${RUNS:-5}
 
 python3 scripts/gen_data.py
-make bench
+make bench benchmem
+mkdir -p results/runmem
+echo "memory run"
+./benchmem data/generated results/runmem   # 메모리(바이트)만 이 결과에서 쓴다
 for i in $(seq 1 "$RUNS"); do
   mkdir -p "results/run$i"
   echo "run $i/$RUNS"

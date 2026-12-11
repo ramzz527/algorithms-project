@@ -23,7 +23,7 @@ Linux(Ubuntu 24.04)에서 확인했다. 필요한 도구는 작업마다 다르�
 sudo apt install g++ make python3-pip valgrind      # Ubuntu 기준
 pip install pandas numpy matplotlib
 
-./scripts/run_all.sh          # 데이터 생성 → 빌드 → 벤치마크 5회 → 집계 → 그래프 (실험 A~E, 약 5분)
+./scripts/run_all.sh          # 데이터 생성 → 빌드 → 메모리 측정 1회 + 시간 측정 5회 → 집계 → 그래프 (실험 A~E, 약 5분)
 python3 scripts/cache_sim.py  # 실험 F (약 2분)
 ./scripts/run_variants.sh     # 실험 G (약 4분)
 python3 scripts/plot.py       # 실험 G 그래프까지 다시 그리기
@@ -33,7 +33,7 @@ python3 scripts/plot.py       # 실험 G 그래프까지 다시 그리기
 
 ```
 == real_100000 (100000 words)
-   Trie   build   32.90 ms  memory   80.96 MiB  nodes  393016
+   Trie   build   32.90 ms  nodes  393016
    ...
    correctness: 12000 / 12000 results match reference  OK
 ```
@@ -42,8 +42,9 @@ python3 scripts/plot.py       # 실험 G 그래프까지 다시 그리기
 
 ```bash
 python3 scripts/gen_data.py           # data/generated/ 생성 (시드 20261016, 다시 실행해도 같은 파일)
-make bench                            # ./bench 빌드 (-O2 -std=c++17)
-mkdir -p results/run1
+make bench benchmem                   # bench(시간 측정)와 benchmem(메모리 계측 포함) 빌드 (-O2 -std=c++17)
+mkdir -p results/runmem results/run1
+./benchmem data/generated results/runmem   # 메모리(바이트)만 이 결과에서 쓴다
 ./bench data/generated results/run1   # 1회 실행 → queries.csv, build.csv
 python3 scripts/aggregate.py          # results/run*/ → results/*_summary.csv (중앙값·최솟값·최댓값)
 python3 scripts/plot.py               # figures/*.png
@@ -76,7 +77,7 @@ python3 scripts/plot.py               # figures/fig9_G_variants.png 포함
 
 ```
 src/structures.hpp   Trie, RadixTree, TST 구현 (외부 라이브러리 없이 표준 라이브러리만 사용)
-src/bench.cpp        정확성 검증 + 측정 (실험 A~E)
+src/bench.cpp        정확성 검증 + 측정 (실험 A~E). 계측 없이 빌드하면 bench, memcount.cpp와 함께 빌드하면 benchmem
 src/memcount.cpp     전역 operator new/delete 교체로 동적 할당 바이트 계측
 src/cachebench.cpp   캐시 시뮬레이션용 질의 프로그램 (실험 F)
 src/variants.hpp     구현 개선판 TrieMask, TrieCompact, RadixBuf (실험 G)
@@ -90,7 +91,7 @@ scripts/run_variants.sh  실험 G 5회 실행·집계
 scripts/build_report.sh  REPORT.md → REPORT.pdf
 data/raw/            원본 단어 목록 (dwyl/english-words, words_alpha.txt, Unlicense)
 data/generated/      생성된 사전·질의 (gen_data.py로 다시 만들 수 있음)
-results/             측정값 CSV (run1~5, runG1~5·runGmem 원본, *_summary.csv 집계, cache.csv)
+results/             측정값 CSV (run1~5·runmem, runG1~5·runGmem 원본, *_summary.csv 집계, cache.csv)
 figures/             결과 그래프
 ```
 
@@ -106,7 +107,7 @@ figures/             결과 그래프
 | 반복 | 워밍업 1회 + 본 측정 7회의 중앙값. 각 회차는 1,000개 질의를 50번 연속 실행 |
 | 전체 반복 | 벤치마크 프로그램 전체를 5회 실행해 조건별 중앙값, 오차 막대는 최솟값~최댓값 |
 | 시간 측정 | `std::chrono::steady_clock`, 출력·파일 읽기·데이터 생성 제외 |
-| 메모리 | 구축 전후 살아 있는 동적 할당 바이트 차이 (malloc 내부 오버헤드 제외). 계측이 검색 시간에 주는 영향은 보고서 3.4절 참고. 실험 G는 시간과 메모리를 다른 프로그램으로 잰다 |
+| 메모리 | 구축 전후 살아 있는 동적 할당 바이트 차이 (malloc 내부 오버헤드 제외). 계측 코드가 메모리 배치를 바꿔 시간에 영향을 주므로, 시간(bench)과 메모리(benchmem)는 다른 프로그램으로 잰다 |
 | 정확성 | 모든 질의에서 세 구현의 결과를 정렬 배열 기준 정답과 비교 (`mismatches` 열) |
 
 | 실험 | 내용 | 그래프 |

@@ -29,7 +29,13 @@ if __name__ == "__main__":
     q = agg("queries.csv", ["dataset", "structure", "m", "k"], ["us_per_query"])
     if q["mismatches"].max() > 0:
         raise SystemExit("correctness mismatch found!")
-    agg("build.csv", ["dataset", "structure"], ["build_ms", "extra_insert_us"])
+    b = agg("build.csv", ["dataset", "structure"], ["build_ms", "extra_insert_us"])
+    # 메모리는 계측을 넣은 benchmem 1회 결과(results/runmem)에서 가져온다
+    memf = os.path.join(RES, "runmem", "build.csv")
+    if os.path.exists(memf):
+        mem = pd.read_csv(memf)[["dataset", "structure", "bytes", "bytes_per_word", "extra_bytes"]]
+        b = b.drop(columns=["bytes", "bytes_per_word", "extra_bytes"]).merge(mem, on=["dataset", "structure"])
+        b.to_csv(os.path.join(RES, "build_summary.csv"), index=False)
     # 실험 G (scripts/run_variants.sh가 results/runG*/ 에 쓴 결과가 있을 때만)
     if glob.glob(os.path.join(RES, "runG*", "variants_queries.csv")):
         v = agg("variants_queries.csv", ["dataset", "structure", "m", "k"], ["us_per_query"], runs="runG[0-9]*")

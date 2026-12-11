@@ -15,7 +15,11 @@
 #include "structures.hpp"
 
 // 메모리 계측: src/memcount.cpp 에서 전역 operator new/delete를 교체해 살아 있는 할당 바이트를 센다.
-extern size_t g_live;
+// 메모리 계측(src/memcount.cpp)은 블록마다 16 B 헤더를 붙여 메모리 배치를 바꾸므로 검색 시간에 영향을 준다.
+// 그래서 시간은 계측 없이 빌드한 bench로, 메모리는 계측을 넣어 빌드한 benchmem으로 따로 잰다(scripts/run_all.sh).
+extern size_t g_live __attribute__((weak));
+static size_t live() { return &g_live ? g_live : 0; }
+static bool counting() { return &g_live != nullptr; }
 
 // ------------------------------------------------- 공통 유틸
 using Clock = std::chrono::steady_clock;
@@ -101,20 +105,20 @@ BuildResult bench_build(const std::vector<std::string>& words, const std::vector
     std::vector<double> ms, ex;
     size_t bytes = 0, nodes = 0, extra_bytes = 0;
     for (int r = 0; r < REPS + 1; ++r) {  // 첫 회는 워밍업
-        size_t before = g_live;
+        size_t before = live();
         auto t0 = Clock::now();
         S* s = new S;
         if constexpr (std::is_same_v<S, SortedArray>) s->build(words);
         else for (auto& w : words) s->insert(w);
         auto t1 = Clock::now();
-        size_t after = g_live;
+        size_t after = live();
         nodes = s->node_count();  // 추가 삽입 전 노드 수
         if (extra) {
             auto t2 = Clock::now();
             for (auto& w : *extra) s->insert(w);
             auto t3 = Clock::now();
             if (r) ex.push_back(std::chrono::duration<double, std::micro>(t3 - t2).count() / extra->size());
-            extra_bytes = g_live - after;
+            extra_bytes = live() - after;
         }
         if (r) ms.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
         bytes = after - before;
@@ -158,7 +162,10 @@ int main(int argc, char** argv) {
         };
         row("Trie", bt, 0); row("Radix", br, 0); row("TST", bs, depth); row("SortedArray", ba, 0);
         auto show = [](const char* name, const BuildResult& b) {
-            std::fprintf(stderr, "   %-6s build %7.2f ms  memory %7.2f MiB  nodes %7zu\n", name, b.ms, b.bytes / 1048576.0, b.nodes);
+            if (counting())
+                std::fprintf(stderr, "   %-6s build %7.2f ms  memory %7.2f MiB  nodes %7zu\n", name, b.ms, b.bytes / 1048576.0, b.nodes);
+            else
+                std::fprintf(stderr, "   %-6s build %7.2f ms  nodes %7zu\n", name, b.ms, b.nodes);
         };
         show("Trie", bt); show("Radix", br); show("TST", bs);
 
