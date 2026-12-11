@@ -44,6 +44,7 @@ public:
     TrieMask& operator=(const TrieMask&) = delete;
 
     void insert(const std::string& w) {
+        if (w.empty() || !valid_word(w)) return;
         Node* n = root_;
         for (char ch : w) {
             int c = ch - 'a';
@@ -54,6 +55,7 @@ public:
     }
     void complete(const std::string& p, size_t k, std::vector<std::string>& out) {
         out.clear();
+        if (k == 0 || !valid_word(p)) return;
         const Node* n = root_;
         for (char ch : p) {
             ++visited;
@@ -103,6 +105,7 @@ public:
     TrieCompact& operator=(const TrieCompact&) = delete;
 
     void insert(const std::string& w) {
+        if (w.empty() || !valid_word(w)) return;
         Node* n = root_;
         for (char ch : w) {
             int c = ch - 'a';
@@ -126,6 +129,7 @@ public:
     }
     void complete(const std::string& p, size_t k, std::vector<std::string>& out) {
         out.clear();
+        if (k == 0 || !valid_word(p)) return;
         const Node* n = root_;
         for (char ch : p) {
             ++visited;
@@ -179,6 +183,7 @@ public:
     RadixBuf& operator=(const RadixBuf&) = delete;
 
     void insert(const std::string& w) {  // RadixTree::insert와 같다
+        if (w.empty() || !valid_word(w)) return;
         Node* n = root_;
         size_t i = 0;
         while (true) {
@@ -209,6 +214,7 @@ public:
     }
     void complete(const std::string& p, size_t k, std::vector<std::string>& out) {
         out.clear();
+        if (k == 0 || !valid_word(p)) return;
         Node* n = root_;
         size_t i = 0;
         while (i < p.size()) {

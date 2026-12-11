@@ -11,6 +11,14 @@
 #include <string>
 #include <vector>
 
+// 입력 규칙: 단어와 접두사는 영어 소문자(a~z)만 쓴다.
+// 이 규칙을 어긴 단어는 insert가 무시하고, 이 규칙을 어긴 접두사는 결과 0개를 돌려준다
+// (Trie는 글자로 배열 인덱스를 계산하므로, 검사하지 않으면 범위 밖 메모리를 읽는다).
+inline bool valid_word(const std::string& w) {
+    for (char c : w) if (c < 'a' || c > 'z') return false;
+    return true;
+}
+
 // ---------------------------------------------------------------- Trie
 class Trie {
     struct Node {
@@ -44,6 +52,7 @@ public:
     Trie& operator=(const Trie&) = delete;
 
     void insert(const std::string& w) {
+        if (w.empty() || !valid_word(w)) return;
         Node* n = root_;
         for (char ch : w) {
             Node*& c = n->child[ch - 'a'];
@@ -54,6 +63,7 @@ public:
     }
     void complete(const std::string& p, size_t k, std::vector<std::string>& out) {
         out.clear();
+        if (k == 0 || !valid_word(p)) return;
         const Node* n = root_;
         for (char ch : p) {
             ++visited;
@@ -106,6 +116,7 @@ public:
     RadixTree& operator=(const RadixTree&) = delete;
 
     void insert(const std::string& w) {
+        if (w.empty() || !valid_word(w)) return;
         Node* n = root_;
         size_t i = 0;
         while (true) {
@@ -138,6 +149,7 @@ public:
     }
     void complete(const std::string& p, size_t k, std::vector<std::string>& out) {
         out.clear();
+        if (k == 0 || !valid_word(p)) return;
         Node* n = root_;
         size_t i = 0;
         std::string buf;
@@ -202,7 +214,7 @@ public:
     TST& operator=(const TST&) = delete;
 
     void insert(const std::string& w) {
-        if (w.empty()) return;
+        if (w.empty() || !valid_word(w)) return;
         Node** pp = &root_;
         size_t i = 0, depth = 0;
         while (true) {
@@ -218,6 +230,7 @@ public:
     }
     void complete(const std::string& p, size_t k, std::vector<std::string>& out) {
         out.clear();
+        if (k == 0 || !valid_word(p)) return;
         if (p.empty()) { std::string b; collect(root_, b, k, out); return; }
         const Node* n = root_;
         size_t i = 0;

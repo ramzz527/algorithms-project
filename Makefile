@@ -20,12 +20,19 @@ plots:
 all: data run plots
 
 clean:
-	rm -f bench benchmem variantbench variantmem cachebench
+	rm -f bench benchmem edgetest variantbench variantmem cachebench
 
-.PHONY: data run plots all clean
+.PHONY: data run plots all clean test
 
 variantbench: src/variantbench.cpp src/structures.hpp src/variants.hpp
 	$(CXX) $(CXXFLAGS) -o $@ src/variantbench.cpp
 
 variantmem: src/variantbench.cpp src/memcount.cpp src/structures.hpp src/variants.hpp
 	$(CXX) $(CXXFLAGS) -o $@ src/variantbench.cpp src/memcount.cpp
+
+# 엣지 케이스 테스트 (AddressSanitizer·UBSan으로 메모리 오류도 함께 검사)
+edgetest: src/edgetest.cpp src/structures.hpp src/variants.hpp
+	$(CXX) -O1 -g -std=c++17 -Wall -fsanitize=address,undefined -o $@ src/edgetest.cpp
+
+test: edgetest
+	./edgetest

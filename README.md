@@ -29,6 +29,12 @@ python3 scripts/cache_sim.py  # 실험 F (약 2분)
 python3 scripts/plot.py       # 실험 G 그래프까지 다시 그리기
 ```
 
+엣지 케이스 테스트는 `make test`로 실행한다(약 10초). 빈 사전, 빈 접두사, k = 0, 단어와 같은 접두사, 단어보다 긴 접두사,
+간선 중간에서 끝나는 접두사, 중복 삽입, 대문자·기호·한글 접두사, 삽입 순서를 바꾼 경우와 무작위 소형 사전 2,000개를
+6개 구현 모두에 대해 정답과 비교하고, AddressSanitizer로 메모리 오류도 검사한다. 마지막 줄이 `0 failed  OK`이면 통과다.
+
+**입력 규칙**: 단어와 접두사는 영어 소문자(a~z)만 쓴다. 규칙을 어긴 단어는 삽입하지 않고, 규칙을 어긴 접두사와 k = 0은 결과 0개를 돌려준다.
+
 정상적으로 실행되면 `./bench`가 사전마다 아래처럼 정답 대조 결과를 출력한다. `MISMATCH`가 보이면 구현이 틀린 것이다.
 
 ```
@@ -82,6 +88,7 @@ src/memcount.cpp     전역 operator new/delete 교체로 동적 할당 바이�
 src/cachebench.cpp   캐시 시뮬레이션용 질의 프로그램 (실험 F)
 src/variants.hpp     구현 개선판 TrieMask, TrieCompact, RadixBuf (실험 G)
 src/variantbench.cpp 원래 구현과 개선판 비교 측정 (실험 G)
+src/edgetest.cpp     엣지 케이스 테스트 (make test)
 scripts/gen_data.py  실험 입력 생성 (실제 단어 표본, 합성 사전 2종, 질의)
 scripts/run_all.sh   전체 재현 스크립트
 scripts/aggregate.py 5회 실행 결과 집계
