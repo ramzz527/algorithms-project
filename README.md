@@ -49,11 +49,12 @@ python3 scripts/aggregate.py          # results/run*/ → results/*_summary.csv 
 python3 scripts/plot.py               # figures/*.png
 ```
 
-캐시 미스 측정(실험 F)은 valgrind가 필요하며 따로 실행한다(약 2분).
+캐시 미스 측정(실험 F)은 valgrind가 필요하며 따로 실행한다(4개 병렬 기준 약 5~10분).
 
 ```bash
 sudo apt install valgrind
-python3 scripts/cache_sim.py          # cachebench 빌드 → callgrind 캐시 시뮬레이션 53회 → results/cache.csv
+python3 scripts/cache_sim.py          # cachebench 빌드 → 53개 조건 × (L2 모델, L3 모델) 시뮬레이션 → results/cache.csv
+# 캐시 크기 기본값은 i5-1340P. 다른 CPU는 --l2, --l3 로 지정 (python3 scripts/cache_sim.py --help)
 ```
 
 구현 개선판 비교(실험 G)도 따로 실행한다(약 4분).
